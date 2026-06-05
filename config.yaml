@@ -1,0 +1,54 @@
+# Scraper configuration. Edit this file to point the toolkit at a new target;
+# the code is generic and driven entirely by what's defined here.
+
+target:
+  name: books-toscrape
+  start_url: "https://books.toscrape.com/catalogue/page-1.html"
+  # Where to find each record on a listing page.
+  item_selector: "article.product_pod"
+  # Fields to extract per record. `attr: text` grabs inner text;
+  # any other attr (href, src, class...) reads that HTML attribute.
+  fields:
+    title:
+      selector: "h3 a"
+      attr: title
+    price:
+      selector: "p.price_color"
+      attr: text
+    availability:
+      selector: "p.instock.availability"
+      attr: text
+    rating:
+      selector: "p.star-rating"
+      attr: class           # e.g. "star-rating Three"
+    detail_url:
+      selector: "h3 a"
+      attr: href
+
+  # Pagination: follow the "next" link until it disappears.
+  pagination:
+    next_selector: "li.next a"
+    attr: href
+    max_pages: 5            # safety cap; set null to crawl every page
+
+# Politeness + resilience knobs.
+request:
+  delay_seconds: 1.0        # base wait between requests
+  jitter_seconds: 0.5       # random extra wait (0..jitter) to avoid lockstep
+  timeout_seconds: 20
+  max_retries: 3
+  backoff_factor: 1.5       # exponential backoff multiplier on failures
+  user_agent: "portfolio-scraper/1.0 (+https://github.com/) polite-bot"
+  respect_robots: true
+
+# Dedupe records by these fields (a tuple of values must be unique).
+dedupe_keys: ["title", "detail_url"]
+
+# Output. Both formats are written from the same scrape.
+output:
+  csv_path: "output/books.csv"
+  xlsx_path: "output/books.xlsx"
+
+# Rendering engine: "requests" (default, fast) or "playwright" (JS-heavy sites).
+# Playwright is optional — if it isn't installed, the toolkit stays on requests.
+engine: requests
